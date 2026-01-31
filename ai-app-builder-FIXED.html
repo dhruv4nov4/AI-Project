@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI App Builder - Enhanced with Download</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-input: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --shadow: rgba(0, 0, 0, 0.4);
+        }
+
+        body {
+            font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            animation: fadeInUp 0.8s ease 0.2s both;
+        }
+
+        .progress-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 3rem;
+            position: relative;
+            padding: 0 2rem;
+        }
+
+        .progress-bar::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 10%;
+            right: 10%;
+            height: 3px;
+            background: var(--border);
+            z-index: 0;
+        }
+
+        .progress-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .step-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            border: 3px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .step-circle.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+            transform: scale(1.1);
+        }
+
+        .step-circle.completed {
+            background: var(--success);
+            border-color: var(--success);
+        }
+
+        .step-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-align: center;
+            max-width: 120px;
+        }
+
+        .step-label.active {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 2.5rem;
+            box-shadow: 0 4px 20px var(--shadow);
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .card h2 {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        textarea, input[type="text"] {
+            width: 100%;
+            padding: 1rem;
+            background: var(--bg-input);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            resize: vertical;
+        }
+
+        textarea:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .btn {
+            padding: 0.875rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border: 2px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            font-size: 1.1rem;
+            padding: 1rem 2.5rem;
+        }
+
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            gap: 1rem;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .requirements-section {
+            background: var(--bg-dark);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid var(--primary);
+        }
+
+        .requirements-section h3 {
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .requirements-section ul {
+            list-style: none;
+            padding-left: 1rem;
+        }
+
+        .requirements-section li {
+            padding: 0.5rem 0;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: start;
+            gap: 0.5rem;
+        }
+
+        .requirements-section li::before {
+            content: '▹';
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        .tree-structure {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-dark);
+            padding: 1.5rem;
+            border-radius: 12px;
+            overflow-x: auto;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .tree-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.3rem 0;
+            color: var(--text-secondary);
+        }
+
+        .tree-item.folder {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .tree-item.file {
+            color: var(--success);
+        }
+
+        .tree-comment {
+            color: var(--text-muted);
+            font-style: italic;
+            margin-left: 1rem;
+        }
+
+        .code-block {
+            background: var(--bg-dark);
+            padding: 1.5rem;
+            border-radius: 12px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            margin-top: 1rem;
+            border: 1px solid var(--border);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .code-block pre {
+            margin: 0;
+            color: var(--text-secondary);
+        }
+
+        .architecture-card {
+            background: var(--bg-dark);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid var(--secondary);
+        }
+
+        .architecture-card h4 {
+            color: var(--secondary);
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .tech-badge {
+            background: var(--bg-input);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .alert {
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--success);
+            color: var(--success);
+        }
+
+        .alert-info {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .download-section {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(217, 119, 6, 0.1));
+            padding: 2rem;
+            border-radius: 12px;
+            margin-top: 2rem;
+            border: 2px solid #f59e0b;
+            text-align: center;
+        }
+
+        .download-section h3 {
+            color: #f59e0b;
+            margin-bottom: 1rem;
+            font-size: 1.8rem;
+        }
+
+        .download-section p {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        const STEPS = {
+            INPUT: 'input',
+            REQUIREMENTS: 'requirements',
+            ARCHITECTURE: 'architecture',
+            FILE_STRUCTURE: 'fileStructure',
+            CODE_GENERATION: 'codeGeneration'
+        };
+
+        const STEP_LABELS = [
+            { id: STEPS.INPUT, label: 'Input Requirements' },
+            { id: STEPS.REQUIREMENTS, label: 'Review Requirements' },
+            { id: STEPS.ARCHITECTURE, label: 'System Architecture' },
+            { id: STEPS.FILE_STRUCTURE, label: 'File Structure' },
+            { id: STEPS.CODE_GENERATION, label: 'Generate Code' }
+        ];
+
+        function AppBuilder() {
+            const [currentStep, setCurrentStep] = useState(STEPS.INPUT);
+            const [loading, setLoading] = useState(false);
+            const [userInput, setUserInput] = useState('');
+            const [requirements, setRequirements] = useState(null);
+            const [architecture, setArchitecture] = useState(null);
+            const [fileStructure, setFileStructure] = useState(null);
+            const [generatedCode, setGeneratedCode] = useState(null);
+            const [downloading, setDownloading] = useState(false);
+
+            const getCurrentStepIndex = () => {
+                return STEP_LABELS.findIndex(step => step.id === currentStep);
+            };
+
+            const handleInputSubmit = async () => {
+                if (!userInput.trim()) return;
+                
+                setLoading(true);
+                try {
+                    const response = await fetch('http://localhost:3001/api/generate', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            model: 'llama-3.3-70b-versatile',
+                            max_tokens: 4000,
+                            messages: [{
+                                role: 'user',
+                                content: `You are an expert app requirements analyst. Based on the following user requirements, create a detailed requirements summary in JSON format.
+
+User Requirements:
+${userInput}
+
+Return ONLY a valid JSON object with this exact structure:
+{
+  "appOverview": "Brief description of the app",
+  "coreFeatures": ["feature 1", "feature 2", "feature 3"],
+  "technologies": ["tech 1", "tech 2", "tech 3"],
+  "userInterface": ["ui requirement 1", "ui requirement 2"],
+  "dataRequirements": ["data req 1", "data req 2"],
+  "assumptions": ["assumption 1", "assumption 2"]
+}
+
+Be specific and detailed. Include at least 3 items for each array.`
+                            }]
+                        })
+                    });
+
+                    const data = await response.json();
+                    const content = data.content[0].text;
+                    
+                    const jsonMatch = content.match(/\{[\s\S]*\}/);
+                    if (jsonMatch) {
+                        const parsed = JSON.parse(jsonMatch[0]);
+                        setRequirements(parsed);
+                        setCurrentStep(STEPS.REQUIREMENTS);
+                    } else {
+                        throw new Error('Failed to parse requirements');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Failed to generate requirements. Please try again.');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const handleRequirementsApprove = async () => {
+                setLoading(true);
+                try {
+                    const response = await fetch('http://localhost:3001/api/generate', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            model: 'llama-3.3-70b-versatile',
+                            max_tokens: 4000,
+                            messages: [{
+                                role: 'user',
+                                content: `You are a senior software architect. Based on these requirements, create a comprehensive system architecture in JSON format.
+
+Requirements:
+${JSON.stringify(requirements, null, 2)}
+
+Return ONLY a valid JSON object with this exact structure:
+{
+  "overview": "High-level architecture description",
+  "components": [
+    {
+      "name": "Component Name",
+      "responsibility": "What it does",
+      "technologies": ["tech1", "tech2"]
+    }
+  ],
+  "techStack": {
+    "frontend": ["tech1", "tech2"],
+    "backend": ["tech1", "tech2"],
+    "database": ["tech1"],
+    "deployment": ["tech1"]
+  },
+  "architecturalDecisions": [
+    {
+      "decision": "Decision made",
+      "rationale": "Why this decision"
+    }
+  ]
+}
+
+Be specific about technologies and architectural patterns.`
+                            }]
+                        })
+                    });
+
+                    const data = await response.json();
+                    const content = data.content[0].text;
+                    
+                    const jsonMatch = content.match(/\{[\s\S]*\}/);
+                    if (jsonMatch) {
+                        const parsed = JSON.parse(jsonMatch[0]);
+                        setArchitecture(parsed);
+                        setCurrentStep(STEPS.ARCHITECTURE);
+                    } else {
+                        throw new Error('Failed to parse architecture');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Failed to generate architecture. Please try again.');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const handleArchitectureApprove = async () => {
+                setLoading(true);
+                try {
+                    const response = await fetch('http://localhost:3001/api/generate', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            model: 'llama-3.3-70b-versatile',
+                            max_tokens: 4000,
+                            messages: [{
+                                role: 'user',
+                                content: `You are a senior developer creating a file structure. Based on this architecture, create a detailed file structure in JSON format.
+
+Architecture:
+${JSON.stringify(architecture, null, 2)}
+
+Requirements:
+${JSON.stringify(requirements, null, 2)}
+
+Return ONLY a valid JSON object representing the file tree with this structure:
+{
+  "name": "project-root",
+  "type": "folder",
+  "children": [
+    {
+      "name": "src",
+      "type": "folder",
+      "comment": "Source code directory",
+      "children": [
+        {
+          "name": "components",
+          "type": "folder",
+          "comment": "React components",
+          "children": [
+            {
+              "name": "App.jsx",
+              "type": "file",
+              "comment": "Main application component"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+Include ALL necessary files (package.json, config files, etc.) with meaningful comments explaining each file's purpose.`
+                            }]
+                        })
+                    });
+
+                    const data = await response.json();
+                    const content = data.content[0].text;
+                    
+                    const jsonMatch = content.match(/\{[\s\S]*\}/);
+                    if (jsonMatch) {
+                        const parsed = JSON.parse(jsonMatch[0]);
+                        setFileStructure(parsed);
+                        setCurrentStep(STEPS.FILE_STRUCTURE);
+                    } else {
+                        throw new Error('Failed to parse file structure');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Failed to generate file structure. Please try again.');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const handleGenerateCode = async () => {
+                setLoading(true);
+                try {
+                    const response = await fetch('http://localhost:3001/api/generate', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            model: 'llama-3.3-70b-versatile',
+                            max_tokens: 8000,
+                            messages: [{
+                                role: 'user',
+                                content: `Generate complete, production-ready code for this application.
+
+CRITICAL FORMATTING REQUIREMENT:
+For EVERY single file, you MUST use this EXACT format:
+
+FILE: path/to/filename.ext
+\`\`\`language
+code content here
+\`\`\`
+
+EXAMPLE:
+FILE: src/App.jsx
+\`\`\`javascript
+import React from 'react';
+
+function App() {
+  return <div>Hello</div>;
+}
+
+export default App;
+\`\`\`
+
+FILE: package.json
+\`\`\`json
+{
+  "name": "my-app",
+  "version": "1.0.0"
+}
+\`\`\`
+
+Requirements:
+${JSON.stringify(requirements, null, 2)}
+
+Architecture:
+${JSON.stringify(architecture, null, 2)}
+
+File Structure:
+${JSON.stringify(fileStructure, null, 2)}
+
+Generate ALL files from the file structure above using the FILE: format.
+Include setup instructions at the end.
+Remember: Use "FILE: filename" before EVERY code block!`
+                            }]
+                        })
+                    });
+
+                    const data = await response.json();
+                    const content = data.content[0].text;
+                    setGeneratedCode(content);
+                    setCurrentStep(STEPS.CODE_GENERATION);
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Failed to generate code. Please try again.');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const handleDownloadCode = async () => {
+                setDownloading(true);
+                try {
+                    const zip = new JSZip();
+                    const files = [];
+                    
+                    console.log('Starting file extraction...');
+                    console.log('Generated code length:', generatedCode.length);
+                    
+                    // PATTERN 1: FILE: filename followed by code block
+                    const pattern1 = /FILE:\s*([^\n]+)\n```(?:\w+)?\n([\s\S]*?)```/gi;
+                    let match;
+                    
+                    while ((match = pattern1.exec(generatedCode)) !== null) {
+                        const filename = match[1].trim();
+                        const content = match[2].trim();
+                        files.push({ filename, content });
+                        console.log('Pattern 1 found:', filename);
+                    }
+                    
+                    // PATTERN 2: ### filename.ext followed by code block (fallback)
+                    if (files.length === 0) {
+                        console.log('Trying pattern 2...');
+                        const pattern2 = /###\s*([^\n]+\.\w+)\n```(?:\w+)?\n([\s\S]*?)```/gi;
+                        while ((match = pattern2.exec(generatedCode)) !== null) {
+                            const filename = match[1].trim();
+                            const content = match[2].trim();
+                            files.push({ filename, content });
+                            console.log('Pattern 2 found:', filename);
+                        }
+                    }
+                    
+                    // PATTERN 3: === FILENAME: === markers (old format)
+                    if (files.length === 0) {
+                        console.log('Trying pattern 3...');
+                        const pattern3 = /===\s*FILENAME:\s*(.+?)\s*===([\s\S]*?)===\s*END FILE\s*===/gi;
+                        while ((match = pattern3.exec(generatedCode)) !== null) {
+                            const filename = match[1].trim();
+                            const content = match[2].trim();
+                            files.push({ filename, content });
+                            console.log('Pattern 3 found:', filename);
+                        }
+                    }
+                    
+                    // PATTERN 4: Code blocks with // File: comment
+                    if (files.length === 0) {
+                        console.log('Trying pattern 4...');
+                        const pattern4 = /```(?:\w+)?\n\/\/\s*(?:File|file):\s*([^\n]+)\n([\s\S]*?)```/gi;
+                        while ((match = pattern4.exec(generatedCode)) !== null) {
+                            const filename = match[1].trim();
+                            const content = match[2].trim();
+                            files.push({ filename, content });
+                            console.log('Pattern 4 found:', filename);
+                        }
+                    }
+                    
+                    console.log(`Total files found: ${files.length}`);
+                    
+                    // Add files to ZIP
+                    if (files.length > 0) {
+                        files.forEach(file => {
+                            console.log(`Adding to ZIP: ${file.filename} (${file.content.length} chars)`);
+                            zip.file(file.filename, file.content);
+                        });
+                        
+                        // Add comprehensive README
+                        const fileList = files.map(f => `- ${f.filename}`).join('\n');
+                        zip.file('README.md', `# AI Generated Application
+
+This project was generated by AI App Builder.
+
+## 📦 Files Included (${files.length} files)
+
+${fileList}
+
+## 🚀 Setup Instructions
+
+1. **Install dependencies:**
+   \`\`\`bash
+   npm install
+   \`\`\`
+
+2. **Start development server:**
+   \`\`\`bash
+   npm run dev
+   # or
+   npm start
+   \`\`\`
+
+3. **Open in browser:**
+   \`\`\`
+   http://localhost:3000
+   # or check terminal for actual port
+   \`\`\`
+
+## 📝 Next Steps
+
+1. Review the generated code
+2. Customize as needed
+3. Add your own features
+4. Deploy to production
+
+## ⚠️ Notes
+
+- Make sure Node.js is installed
+- Check package.json for scripts
+- Some files may need API keys or environment variables
+- Refer to inline comments for guidance
+
+Happy coding! 🎉
+`);
+                        
+                        alert(`✅ Successfully found and packaged ${files.length} files!`);
+                    } else {
+                        // Fallback: Save as single file with helpful instructions
+                        console.warn('No files could be extracted, saving as single file');
+                        zip.file('generated-code.txt', generatedCode);
+                        zip.file('⚠️-READ-THIS-FIRST.md', `# ⚠️ File Extraction Failed
+
+The code could not be automatically separated into individual files.
+
+## Why this happened:
+
+The AI didn't format the code with proper file markers.
+We expected formats like:
+
+\`\`\`
+FILE: src/App.jsx
+\`\`\`javascript
+code here
+\`\`\`
+\`\`\`
+
+## What to do:
+
+### Option 1: Regenerate with better instructions
+Go back and add this to your requirements:
+
+"IMPORTANT: Format each file using:
+FILE: path/to/filename.ext
+\`\`\`language
+code
+\`\`\`"
+
+### Option 2: Extract files manually
+1. Open generated-code.txt
+2. Look for code blocks or file boundaries
+3. Create each file separately
+4. Copy the relevant code
+
+### Option 3: Ask AI to reformat
+Copy the generated-code.txt content and ask:
+"Please reformat this code with clear FILE: markers for each file"
+
+## 💡 Tip
+
+Next time, be explicit in your requirements:
+- "Format with FILE: markers"
+- "Separate code into distinct files"
+- "Use code blocks with filenames"
+
+This helps the parser extract files correctly.
+`);
+                        
+                        alert('⚠️ Could not separate files automatically. Check README in ZIP for instructions.');
+                    }
+                    
+                    // Generate and download ZIP
+                    console.log('Generating ZIP file...');
+                    const blob = await zip.generateAsync({ 
+                        type: 'blob',
+                        compression: 'DEFLATE',
+                        compressionOptions: { level: 6 }
+                    });
+                    
+                    // Trigger download
+                    saveAs(blob, 'ai-generated-app.zip');
+                    console.log('Download triggered!');
+                    
+                } catch (error) {
+                    console.error('Error creating ZIP:', error);
+                    alert('Failed to create download. Error: ' + error.message + '\n\nCheck browser console (F12) for details.');
+                } finally {
+                    setDownloading(false);
+                }
+            };
+
+            const renderFileTree = (node, prefix = '', isLast = true) => {
+                const connector = isLast ? '└── ' : '├── ';
+                const extension = prefix + connector;
+                const icon = node.type === 'folder' ? '📁' : '📄';
+                
+                return (
+                    <div key={node.name}>
+                        <div className={`tree-item ${node.type}`}>
+                            <span>{extension}{icon} {node.name}</span>
+                            {node.comment && <span className="tree-comment">// {node.comment}</span>}
+                        </div>
+                        {node.children && node.children.map((child, index) => {
+                            const childPrefix = prefix + (isLast ? '    ' : '│   ');
+                            const childIsLast = index === node.children.length - 1;
+                            return renderFileTree(child, childPrefix, childIsLast);
+                        })}
+                    </div>
+                );
+            };
+
+            const renderProgressBar = () => (
+                <div className="progress-bar">
+                    {STEP_LABELS.map((step, index) => {
+                        const currentIndex = getCurrentStepIndex();
+                        const isActive = index === currentIndex;
+                        const isCompleted = index < currentIndex;
+                        
+                        return (
+                            <div key={step.id} className="progress-step">
+                                <div className={`step-circle ${isActive ? 'active' : ''} ${isCompleted ? 'completed' : ''}`}>
+                                    {isCompleted ? '✓' : index + 1}
+                                </div>
+                                <div className={`step-label ${isActive ? 'active' : ''}`}>
+                                    {step.label}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            );
+
+            return (
+                <div className="app-container">
+                    <div className="header">
+                        <h1>🚀 AI App Builder</h1>
+                        <p>Build, connect, and run AI-powered apps with agentic pipeline architecture</p>
+                    </div>
+
+                    {renderProgressBar()}
+
+                    {loading && (
+                        <div className="card">
+                            <div className="loading">
+                                <div className="spinner"></div>
+                                <p>Processing your request...</p>
+                            </div>
+                        </div>
+                    )}
+
+                    {!loading && currentStep === STEPS.INPUT && (
+                        <div className="card">
+                            <h2>📝 Enter Your App Requirements</h2>
+                            <div className="input-group">
+                                <label>Describe your application in detail:</label>
+                                <textarea
+                                    rows="10"
+                                    value={userInput}
+                                    onChange={(e) => setUserInput(e.target.value)}
+                                    placeholder="Example: I want to build a task management app with user authentication, the ability to create, edit, and delete tasks, categorize tasks by projects, set due dates and priorities, and have a dashboard showing task statistics..."
+                                />
+                            </div>
+                            <div className="button-group">
+                                <button 
+                                    className="btn btn-primary"
+                                    onClick={handleInputSubmit}
+                                    disabled={!userInput.trim()}
+                                >
+                                    Generate Requirements →
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {!loading && currentStep === STEPS.REQUIREMENTS && requirements && (
+                        <div className="card">
+                            <h2>📱 Refined Requirements</h2>
+                            <div className="alert alert-info">
+                                <span>📌</span>
+                                <span>Review and edit the requirements below. Click "Proceed to Architecture" when ready.</span>
+                            </div>
+
+                            <div className="requirements-section">
+                                <h3><span>⭐</span> App Overview</h3>
+                                <p style={{color: 'var(--text-secondary)', paddingLeft: '1rem'}}>
+                                    {requirements.appOverview}
+                                </p>
+                            </div>
+
+                            <div className="requirements-section">
+                                <h3><span>🎯</span> Core Features</h3>
+                                <ul>
+                                    {requirements.coreFeatures.map((feature, i) => (
+                                        <li key={i}>{feature}</li>
+                                    ))}
+                                </ul>
+                            </div>
+
+                            <div className="requirements-section">
+                                <h3><span>🛠️</span> Technologies</h3>
+                                <div className="tech-stack">
+                                    {requirements.technologies.map((tech, i) => (
+                                        <span key={i} className="tech-badge">{tech}</span>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="requirements-section">
+                                <h3><span>👤</span> User Interface</h3>
+                                <ul>
+                                    {requirements.userInterface.map((ui, i) => (
+                                        <li key={i}>{ui}</li>
+                                    ))}
+                                </ul>
+                            </div>
+
+                            <div className="requirements-section">
+                                <h3><span>💾</span> Data Requirements</h3>
+                                <ul>
+                                    {requirements.dataRequirements.map((data, i) => (
+                                        <li key={i}>{data}</li>
+                                    ))}
+                                </ul>
+                            </div>
+
+                            <div className="requirements-section">
+                                <h3><span>💭</span> Assumptions</h3>
+                                <ul>
+                                    {requirements.assumptions.map((assumption, i) => (
+                                        <li key={i}>{assumption}</li>
+                                    ))}
+                                </ul>
+                            </div>
+
+                            <div className="button-group">
+                                <button 
+                                    className="btn btn-secondary"
+                                    onClick={() => setCurrentStep(STEPS.INPUT)}
+                                >
+                                    ← Back
+                                </button>
+                                <button 
+                                    className="btn btn-primary"
+                                    onClick={handleRequirementsApprove}
+                                >
+                                    Proceed to Architecture →
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {!loading && currentStep === STEPS.ARCHITECTURE && architecture && (
+                        <div className="card">
+                            <h2>🏗️ System Architecture</h2>
+                            <div className="alert alert-info">
+                                <span>📐</span>
+                                <span>Review the system architecture. You can go back to modify requirements or proceed to file structure.</span>
+                            </div>
+
+                            <div className="architecture-card">
+                                <h4>📋 Overview</h4>
+                                <p style={{color: 'var(--text-secondary)'}}>{architecture.overview}</p>
+                            </div>
+
+                            <div className="architecture-card">
+                                <h4>🧩 Key Components & Responsibilities</h4>
+                                {architecture.components.map((component, i) => (
+                                    <div key={i} style={{marginBottom: '1.5rem'}}>
+                                        <h5 style={{color: 'var(--text-primary)', marginBottom: '0.5rem'}}>
+                                            {component.name}
+                                        </h5>
+                                        <p style={{color: 'var(--text-secondary)', marginBottom: '0.5rem'}}>
+                                            {component.responsibility}
+                                        </p>
+                                        <div className="tech-stack">
+                                            {component.technologies.map((tech, j) => (
+                                                <span key={j} className="tech-badge">{tech}</span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="architecture-card">
+                                <h4>💻 Technical Stack</h4>
+                                <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem'}}>
+                                    <div>
+                                        <p style={{color: 'var(--primary)', fontWeight: '600', marginBottom: '0.5rem'}}>Frontend</p>
+                                        <ul style={{listStyle: 'none', padding: 0}}>
+                                            {architecture.techStack.frontend.map((tech, i) => (
+                                                <li key={i} style={{color: 'var(--text-secondary)', padding: '0.25rem 0'}}>• {tech}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <p style={{color: 'var(--secondary)', fontWeight: '600', marginBottom: '0.5rem'}}>Backend</p>
+                                        <ul style={{listStyle: 'none', padding: 0}}>
+                                            {architecture.techStack.backend.map((tech, i) => (
+                                                <li key={i} style={{color: 'var(--text-secondary)', padding: '0.25rem 0'}}>• {tech}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <p style={{color: 'var(--success)', fontWeight: '600', marginBottom: '0.5rem'}}>Database</p>
+                                        <ul style={{listStyle: 'none', padding: 0}}>
+                                            {architecture.techStack.database.map((tech, i) => (
+                                                <li key={i} style={{color: 'var(--text-secondary)', padding: '0.25rem 0'}}>• {tech}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <p style={{color: 'var(--warning)', fontWeight: '600', marginBottom: '0.5rem'}}>Deployment</p>
+                                        <ul style={{listStyle: 'none', padding: 0}}>
+                                            {architecture.techStack.deployment.map((tech, i) => (
+                                                <li key={i} style={{color: 'var(--text-secondary)', padding: '0.25rem 0'}}>• {tech}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="architecture-card">
+                                <h4>🎯 Major Architectural Decisions</h4>
+                                {architecture.architecturalDecisions.map((decision, i) => (
+                                    <div key={i} style={{marginBottom: '1rem'}}>
+                                        <p style={{color: 'var(--text-primary)', fontWeight: '600', marginBottom: '0.25rem'}}>
+                                            {decision.decision}
+                                        </p>
+                                        <p style={{color: 'var(--text-muted)', fontStyle: 'italic'}}>
+                                            Rationale: {decision.rationale}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="button-group">
+                                <button 
+                                    className="btn btn-secondary"
+                                    onClick={() => setCurrentStep(STEPS.REQUIREMENTS)}
+                                >
+                                    ← Back
+                                </button>
+                                <button 
+                                    className="btn btn-primary"
+                                    onClick={handleArchitectureApprove}
+                                >
+                                    Proceed to File Structure →
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {!loading && currentStep === STEPS.FILE_STRUCTURE && fileStructure && (
+                        <div className="card">
+                            <h2>📂 Project File Structure</h2>
+                            <div className="alert alert-info">
+                                <span>🌳</span>
+                                <span>Review the file structure with comments explaining each file's purpose.</span>
+                            </div>
+
+                            <div className="tree-structure">
+                                {renderFileTree(fileStructure)}
+                            </div>
+
+                            <div className="button-group">
+                                <button 
+                                    className="btn btn-secondary"
+                                    onClick={() => setCurrentStep(STEPS.ARCHITECTURE)}
+                                >
+                                    ← Back
+                                </button>
+                                <button 
+                                    className="btn btn-success"
+                                    onClick={handleGenerateCode}
+                                >
+                                    🚀 Generate Code
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {!loading && currentStep === STEPS.CODE_GENERATION && generatedCode && (
+                        <div className="card">
+                            <h2>✅ Code Generated Successfully!</h2>
+                            <div className="alert alert-success">
+                                <span>🎉</span>
+                                <span>Your application code has been generated! Download as ZIP or copy manually.</span>
+                            </div>
+
+                            <div className="download-section">
+                                <h3>📦 Download Complete Project</h3>
+                                <p>Click the button below to download all generated files as a ZIP archive.</p>
+                                <button 
+                                    className="btn btn-download"
+                                    onClick={handleDownloadCode}
+                                    disabled={downloading}
+                                >
+                                    {downloading ? '⏳ Creating ZIP...' : '📥 Download ZIP File'}
+                                </button>
+                                <p style={{marginTop: '1rem', fontSize: '0.9rem'}}>
+                                    The ZIP contains all your project files ready to use!
+                                </p>
+                            </div>
+
+                            <div style={{marginTop: '2rem'}}>
+                                <h3 style={{marginBottom: '1rem'}}>📄 Generated Code (Preview)</h3>
+                                <div className="code-block">
+                                    <pre>{generatedCode}</pre>
+                                </div>
+                            </div>
+
+                            <div className="button-group">
+                                <button 
+                                    className="btn btn-secondary"
+                                    onClick={() => {
+                                        setCurrentStep(STEPS.INPUT);
+                                        setRequirements(null);
+                                        setArchitecture(null);
+                                        setFileStructure(null);
+                                        setGeneratedCode(null);
+                                        setUserInput('');
+                                    }}
+                                >
+                                    🔄 Start New Project
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.render(<AppBuilder />, document.getElementById('root'));
+    </script>
+</body>
+</html>
